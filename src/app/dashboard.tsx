@@ -57,7 +57,20 @@ export default function RestaurantDashboardScreen() {
     prevOrdersRef.current = pendingOrders;
   }, [pendingOrders]);
 
-  const handleSignOut = async () => { await signOut(); router.replace("/"); };
+  const handleSignOut = async () => {
+    try {
+      await signOut();
+    } catch {}
+    if (Platform.OS === "web" && typeof window !== "undefined") {
+      Object.keys(window.localStorage).forEach((k) => {
+        if (k.toLowerCase().includes("convex")) window.localStorage.removeItem(k);
+      });
+      window.location.replace("/");
+      return;
+    }
+    router.replace("/");
+  };
+
   const ownerEmail = restaurant?.tagline || "MenuZe Owner Account";
 
   if (restaurant === undefined) {
@@ -143,9 +156,10 @@ const s = StyleSheet.create({
   iconRed: { width: 46, height: 46, borderRadius: 14, backgroundColor: "rgba(239,68,68,0.14)", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "rgba(239,68,68,0.28)" },
   iconGreen: { width: 46, height: 46, borderRadius: 14, backgroundColor: "rgba(34,197,94,0.14)", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "rgba(34,197,94,0.28)" },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 4 },
-  title: { color: "#FFFFFF", fontSize: 16, fontWeight: "700" },
+    title: { color: "#FFFFFF", fontSize: 16, fontWeight: "700" },
   desc: { color: "#A1A1AA", fontSize: 13, lineHeight: 19 },
   countRed: { backgroundColor: "#EF4444", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
   countGreen: { backgroundColor: "#22C55E", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
-    countTxt: { color: "#0D0D0F", fontSize: 11, fontWeight: "700" },
+  countTxt: { color: "#0D0D0F", fontSize: 11, fontWeight: "700" },
 });
+

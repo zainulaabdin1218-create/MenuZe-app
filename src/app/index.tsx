@@ -5,7 +5,7 @@ import * as AuthSession from "expo-auth-session";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   ImageBackground,
@@ -32,7 +32,17 @@ export default function MenuZeLoginScreen() {
   const router = useRouter();
 
   const [submitting, setSubmitting] = useState(false);
+  const [sessionCheckTimedOut, setSessionCheckTimedOut] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isLoading) {
+      setSessionCheckTimedOut(false);
+      return;
+    }
+    const timer = setTimeout(() => setSessionCheckTimedOut(true), 3000);
+    return () => clearTimeout(timer);
+  }, [isLoading]);
 
   useEffect(() => {
     if (!isLoading && isAuthenticated) {
@@ -40,7 +50,6 @@ export default function MenuZeLoginScreen() {
     }
   }, [isLoading, isAuthenticated, router]);
 
-  // Clean up any stale ?code= from URL after a few seconds so retries never collide
   useEffect(() => {
     if (Platform.OS === "web" && typeof window !== "undefined") {
       const url = new URL(window.location.href);
@@ -54,10 +63,18 @@ export default function MenuZeLoginScreen() {
   }, []);
 
   const handleGoogleLogin = async () => {
-    if (submitting || isLoading) return;
+    if (submitting) return;
     setAuthError(null);
     setSubmitting(true);
     try {
+      if (Platform.OS === "web" && typeof window !== "undefined") {
+        Object.keys(window.localStorage).forEach((k) => {
+          if (k.toLowerCase().includes("verifier") || k.toLowerCase().includes("convex")) {
+            window.localStorage.removeItem(k);
+          }
+        });
+      }
+
       const redirectTo =
         Platform.OS === "web" && typeof window !== "undefined"
           ? window.location.origin
@@ -76,13 +93,13 @@ export default function MenuZeLoginScreen() {
         }
       }
     } catch (err: any) {
-      setAuthError("Connection timed out on mobile network. Please tap Continue with Google again.");
+      setAuthError(err?.message || "Google sign-in failed. Please tap again.");
     } finally {
       setSubmitting(false);
     }
   };
 
-  const isBusy = submitting || isLoading;
+  const isBusy = submitting || (isLoading && !sessionCheckTimedOut);
 
   return (
     <View style={styles.container}>
@@ -128,7 +145,7 @@ export default function MenuZeLoginScreen() {
               <>
                 <ActivityIndicator color="#0D0D0F" />
                 <Text style={styles.googleBtnText}>
-                  {isLoading ? "Verifying Google session..." : "Connecting to Google..."}
+                  {submitting ? "Connecting to Google..." : "Checking session..."}
                 </Text>
               </>
             ) : (
