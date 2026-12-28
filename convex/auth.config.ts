@@ -1,7 +1,7 @@
 export default {
   providers: [
     {
-      domain: "https://ready-hawk-4974.clerk.accounts.dev",
+      domain: process.env.CONVEX_SITE_URL,
       applicationID: "convex",
     },
   ],

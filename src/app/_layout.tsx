@@ -1,18 +1,36 @@
-import { ClerkProvider, useAuth } from "@clerk/expo";
-import { tokenCache } from "@clerk/expo/token-cache";
+import { ConvexAuthProvider } from "@convex-dev/auth/react";
 import { ConvexReactClient } from "convex/react";
-import { ConvexProviderWithClerk } from "convex/react-clerk";
 import { Stack } from "expo-router";
+import * as SecureStore from "expo-secure-store";
+import { Platform } from "react-native";
 
 const convex = new ConvexReactClient(process.env.EXPO_PUBLIC_CONVEX_URL!);
-const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY!;
+
+const secureStorage = {
+  getItem: async (key: string) => {
+    if (Platform.OS === "web") return window.localStorage.getItem(key);
+    return await SecureStore.getItemAsync(key);
+  },
+  setItem: async (key: string, value: string) => {
+    if (Platform.OS === "web") {
+      window.localStorage.setItem(key, value);
+      return;
+    }
+    await SecureStore.setItemAsync(key, value);
+  },
+  removeItem: async (key: string) => {
+    if (Platform.OS === "web") {
+      window.localStorage.removeItem(key);
+      return;
+    }
+    await SecureStore.deleteItemAsync(key);
+  },
+};
 
 export default function RootLayout() {
   return (
-    <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
-      <ConvexProviderWithClerk client={convex} useAuth={useAuth}>
-        <Stack screenOptions={{ headerShown: false }} />
-      </ConvexProviderWithClerk>
-    </ClerkProvider>
+    <ConvexAuthProvider client={convex} storage={secureStorage}>
+      <Stack screenOptions={{ headerShown: false }} />
+    </ConvexAuthProvider>
   );
 }

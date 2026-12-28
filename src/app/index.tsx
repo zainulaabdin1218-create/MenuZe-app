@@ -1,5 +1,6 @@
-import { useAuth, useSSO } from "@clerk/expo";
+import { useAuthActions } from "@convex-dev/auth/react";
 import { Ionicons } from "@expo/vector-icons";
+import { useConvexAuth } from "convex/react";
 import * as AuthSession from "expo-auth-session";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
@@ -26,42 +27,49 @@ const SERIF_FONT = Platform.select({
 });
 
 export default function MenuZeLoginScreen() {
-  const { isSignedIn, isLoaded } = useAuth();
-  const { startSSOFlow } = useSSO();
+  const { isAuthenticated, isLoading } = useConvexAuth();
+  const { signIn } = useAuthActions();
   const router = useRouter();
 
-  const [loadingProvider, setLoadingProvider] = useState<"google" | "apple" | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (isLoaded && isSignedIn) {
+    if (!isLoading && isAuthenticated) {
       router.replace("/setup-profile");
     }
-  }, [isLoaded, isSignedIn, router]);
-  const handleSSOLogin = async (provider: "google" | "apple") => {
-    setAuthError(null);
-    setLoadingProvider(provider);
-    try {
-      const strategy = provider === "google" ? "oauth_google" : "oauth_apple";
-      const { createdSessionId, setActive, signUp, signIn } = await startSSOFlow({
-        strategy,
-        ...(Platform.OS !== "web" ? { redirectUrl: AuthSession.makeRedirectUri({ path: "sso-callback" }) } : {}),
-      });
+  }, [isLoading, isAuthenticated, router]);
 
-      const sessionId = createdSessionId || signUp?.createdSessionId || signIn?.createdSessionId;
-      if (sessionId && setActive) {
-        await setActive({ session: sessionId });
-        router.replace("/setup-profile");
-      } else {
-        setAuthError(`Sign-in incomplete (${signUp?.status || signIn?.status || "no session"}).`);
+  const handleGoogleLogin = async () => {
+    if (submitting || isLoading) return;
+    setAuthError(null);
+    setSubmitting(true);
+    try {
+      const redirectTo =
+        Platform.OS === "web" && typeof window !== "undefined"
+          ? window.location.origin
+          : AuthSession.makeRedirectUri();
+
+      const { redirect } = await signIn("google", { redirectTo });
+      if (redirect) {
+        if (Platform.OS === "web") {
+          window.location.href = redirect.toString();
+          return;
+        }
+        const result = await WebBrowser.openAuthSessionAsync(redirect.toString(), redirectTo);
+        if (result.type === "success" && result.url) {
+          const code = new URL(result.url).searchParams.get("code");
+          if (code) await signIn("google", { code });
+        }
       }
     } catch (err: any) {
-      setAuthError(err?.errors?.[0]?.message || err?.message || "Authentication failed.");
+      setAuthError(err?.message || "Google sign-in failed.");
     } finally {
-      setLoadingProvider(null);
+      setSubmitting(false);
     }
   };
 
+  const isBusy = submitting || isLoading;
 
   return (
     <View style={styles.container}>
@@ -99,32 +107,21 @@ export default function MenuZeLoginScreen() {
 
           <TouchableOpacity
             activeOpacity={0.88}
-            disabled={loadingProvider !== null}
-            onPress={() => handleSSOLogin("google")}
-            style={styles.googleBtn}
+            disabled={isBusy}
+            onPress={handleGoogleLogin}
+            style={[styles.googleBtn, isBusy && { opacity: 0.75 }]}
           >
-            {loadingProvider === "google" ? (
-              <ActivityIndicator color="#0D0D0F" />
+            {isBusy ? (
+              <>
+                <ActivityIndicator color="#0D0D0F" />
+                <Text style={styles.googleBtnText}>
+                  {isLoading ? "Checking session..." : "Connecting to Google..."}
+                </Text>
+              </>
             ) : (
               <>
                 <Ionicons name="logo-google" size={19} color="#0D0D0F" />
                 <Text style={styles.googleBtnText}>Continue with Google</Text>
-              </>
-            )}
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            activeOpacity={0.88}
-            disabled={loadingProvider !== null}
-            onPress={() => handleSSOLogin("apple")}
-            style={styles.appleBtn}
-          >
-            {loadingProvider === "apple" ? (
-              <ActivityIndicator color="#FFFFFF" />
-            ) : (
-              <>
-                <Ionicons name="logo-apple" size={20} color="#FFFFFF" />
-                <Text style={styles.appleBtnText}>Continue with Apple</Text>
               </>
             )}
           </TouchableOpacity>
@@ -145,8 +142,6 @@ const styles = StyleSheet.create({
   subtitle: { color: "#A1A1AA", fontSize: 15, lineHeight: 22, marginBottom: 24 },
   errorBox: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "rgba(239,68,68,0.14)", borderWidth: 1, borderColor: "rgba(239,68,68,0.35)", padding: 12, borderRadius: 14, marginBottom: 14 },
   errorText: { color: "#FCA5A5", fontSize: 13, flex: 1 },
-  googleBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, backgroundColor: "#FFFFFF", height: 54, borderRadius: 999, marginBottom: 12 },
+  googleBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, backgroundColor: "#FFFFFF", height: 54, borderRadius: 999 },
   googleBtnText: { color: "#0D0D0F", fontSize: 15, fontWeight: "700" },
-  appleBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, backgroundColor: "#18181B", height: 54, borderRadius: 999, borderWidth: 1, borderColor: "#27272A" },
-  appleBtnText: { color: "#FFFFFF", fontSize: 15, fontWeight: "700" },
 });

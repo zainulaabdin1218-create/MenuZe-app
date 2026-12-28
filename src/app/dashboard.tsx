@@ -1,4 +1,4 @@
-import { useAuth, useUser } from "@clerk/expo";
+import { useAuthActions } from "@convex-dev/auth/react";
 import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "convex/react";
 import { LinearGradient } from "expo-linear-gradient";
@@ -32,8 +32,7 @@ function playRingtone() {
 }
 
 export default function RestaurantDashboardScreen() {
-  const { user } = useUser();
-  const { signOut } = useAuth();
+  const { signOut } = useAuthActions();
   const router = useRouter();
   const restaurant = useQuery(api.menu.getMyRestaurant);
   const waiterCalls = useQuery(api.menu.getMyWaiterCalls) || [];
@@ -59,7 +58,7 @@ export default function RestaurantDashboardScreen() {
   }, [pendingOrders]);
 
   const handleSignOut = async () => { await signOut(); router.replace("/"); };
-  const ownerEmail = user?.primaryEmailAddress?.emailAddress || "Owner Account";
+  const ownerEmail = restaurant?.tagline || "MenuZe Owner Account";
 
   if (restaurant === undefined) {
     return e(SafeAreaView, { style: s.center }, e(ActivityIndicator, { size: "large", color: "#F59E0B" }));
@@ -148,5 +147,5 @@ const s = StyleSheet.create({
   desc: { color: "#A1A1AA", fontSize: 13, lineHeight: 19 },
   countRed: { backgroundColor: "#EF4444", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
   countGreen: { backgroundColor: "#22C55E", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
-  countTxt: { color: "#0D0D0F", fontSize: 11, fontWeight: "700" },
+    countTxt: { color: "#0D0D0F", fontSize: 11, fontWeight: "700" },
 });
