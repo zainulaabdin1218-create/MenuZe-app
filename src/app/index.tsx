@@ -5,7 +5,7 @@ import * as AuthSession from "expo-auth-session";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   ImageBackground,
@@ -33,12 +33,29 @@ export default function MenuZeLoginScreen() {
 
   const [submitting, setSubmitting] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [exchangingCode, setExchangingCode] = useState(() => {
+    if (Platform.OS === "web" && typeof window !== "undefined") {
+      return new URL(window.location.href).searchParams.has("code");
+    }
+    return false;
+  });
 
   useEffect(() => {
     if (!isLoading && isAuthenticated) {
       router.replace("/setup-profile");
     }
   }, [isLoading, isAuthenticated, router]);
+
+  useEffect(() => {
+    if (!exchangingCode) return;
+    const t = setTimeout(() => {
+      setExchangingCode(false);
+      if (Platform.OS === "web" && typeof window !== "undefined") {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+    }, 8000);
+    return () => clearTimeout(t);
+  }, [exchangingCode]);
 
   const handleGoogleLogin = async () => {
     if (submitting) return;
@@ -59,7 +76,10 @@ export default function MenuZeLoginScreen() {
         const result = await WebBrowser.openAuthSessionAsync(redirect.toString(), redirectTo);
         if (result.type === "success" && result.url) {
           const code = new URL(result.url).searchParams.get("code");
-          if (code) await signIn("google", { code });
+          if (code) {
+            setExchangingCode(true);
+            await signIn("google", { code });
+          }
         }
       }
     } catch (err: any) {
@@ -68,6 +88,16 @@ export default function MenuZeLoginScreen() {
       setSubmitting(false);
     }
   };
+
+  if (exchangingCode || isAuthenticated) {
+    return (
+      <View style={styles.redirectScreen}>
+        <StatusBar barStyle="light-content" />
+        <ActivityIndicator size="large" color="#F59E0B" />
+        <Text style={styles.redirectText}>Signing you in...</Text>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -128,6 +158,8 @@ export default function MenuZeLoginScreen() {
 }
 
 const styles = StyleSheet.create({
+  redirectScreen: { flex: 1, backgroundColor: "#0D0D0F", alignItems: "center", justifyContent: "center", gap: 14 },
+  redirectText: { color: "#E4E4E7", fontSize: 15, fontWeight: "600" },
   container: { flex: 1, backgroundColor: "#0D0D0F" },
   safe: { flex: 1, justifyContent: "space-between", padding: 24, maxWidth: 480, width: "100%", alignSelf: "center" },
   topBadge: { flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start", backgroundColor: "rgba(24,24,27,0.85)", paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: "rgba(255,255,255,0.1)" },
