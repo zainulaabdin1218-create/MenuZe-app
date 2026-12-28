@@ -32,17 +32,7 @@ export default function MenuZeLoginScreen() {
   const router = useRouter();
 
   const [submitting, setSubmitting] = useState(false);
-  const [sessionCheckTimedOut, setSessionCheckTimedOut] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!isLoading) {
-      setSessionCheckTimedOut(false);
-      return;
-    }
-    const timer = setTimeout(() => setSessionCheckTimedOut(true), 3000);
-    return () => clearTimeout(timer);
-  }, [isLoading]);
 
   useEffect(() => {
     if (!isLoading && isAuthenticated) {
@@ -50,31 +40,11 @@ export default function MenuZeLoginScreen() {
     }
   }, [isLoading, isAuthenticated, router]);
 
-  useEffect(() => {
-    if (Platform.OS === "web" && typeof window !== "undefined") {
-      const url = new URL(window.location.href);
-      if (url.searchParams.has("code")) {
-        const timer = setTimeout(() => {
-          window.history.replaceState({}, document.title, window.location.pathname);
-        }, 4000);
-        return () => clearTimeout(timer);
-      }
-    }
-  }, []);
-
   const handleGoogleLogin = async () => {
     if (submitting) return;
     setAuthError(null);
     setSubmitting(true);
     try {
-      if (Platform.OS === "web" && typeof window !== "undefined") {
-        Object.keys(window.localStorage).forEach((k) => {
-          if (k.toLowerCase().includes("verifier") || k.toLowerCase().includes("convex")) {
-            window.localStorage.removeItem(k);
-          }
-        });
-      }
-
       const redirectTo =
         Platform.OS === "web" && typeof window !== "undefined"
           ? window.location.origin
@@ -98,8 +68,6 @@ export default function MenuZeLoginScreen() {
       setSubmitting(false);
     }
   };
-
-  const isBusy = submitting || (isLoading && !sessionCheckTimedOut);
 
   return (
     <View style={styles.container}>
@@ -137,16 +105,14 @@ export default function MenuZeLoginScreen() {
 
           <TouchableOpacity
             activeOpacity={0.88}
-            disabled={isBusy}
+            disabled={submitting}
             onPress={handleGoogleLogin}
-            style={[styles.googleBtn, isBusy && { opacity: 0.8 }]}
+            style={[styles.googleBtn, submitting && { opacity: 0.8 }]}
           >
-            {isBusy ? (
+            {submitting ? (
               <>
                 <ActivityIndicator color="#0D0D0F" />
-                <Text style={styles.googleBtnText}>
-                  {submitting ? "Connecting to Google..." : "Checking session..."}
-                </Text>
+                <Text style={styles.googleBtnText}>Connecting to Google...</Text>
               </>
             ) : (
               <>
