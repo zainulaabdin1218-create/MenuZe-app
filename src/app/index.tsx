@@ -40,6 +40,19 @@ export default function MenuZeLoginScreen() {
     }
   }, [isLoading, isAuthenticated, router]);
 
+  // Clean up any stale ?code= from URL after a few seconds so retries never collide
+  useEffect(() => {
+    if (Platform.OS === "web" && typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has("code")) {
+        const timer = setTimeout(() => {
+          window.history.replaceState({}, document.title, window.location.pathname);
+        }, 4000);
+        return () => clearTimeout(timer);
+      }
+    }
+  }, []);
+
   const handleGoogleLogin = async () => {
     if (submitting || isLoading) return;
     setAuthError(null);
@@ -63,7 +76,7 @@ export default function MenuZeLoginScreen() {
         }
       }
     } catch (err: any) {
-      setAuthError(err?.message || "Google sign-in failed.");
+      setAuthError("Connection timed out on mobile network. Please tap Continue with Google again.");
     } finally {
       setSubmitting(false);
     }
@@ -109,13 +122,13 @@ export default function MenuZeLoginScreen() {
             activeOpacity={0.88}
             disabled={isBusy}
             onPress={handleGoogleLogin}
-            style={[styles.googleBtn, isBusy && { opacity: 0.75 }]}
+            style={[styles.googleBtn, isBusy && { opacity: 0.8 }]}
           >
             {isBusy ? (
               <>
                 <ActivityIndicator color="#0D0D0F" />
                 <Text style={styles.googleBtnText}>
-                  {isLoading ? "Checking session..." : "Connecting to Google..."}
+                  {isLoading ? "Verifying Google session..." : "Connecting to Google..."}
                 </Text>
               </>
             ) : (

@@ -11,7 +11,7 @@ import { Id } from "../../../convex/_generated/dataModel";
 
 const e = React.createElement;
 const SERIF = Platform.select({ ios: "Georgia", android: "serif", web: "Georgia, 'Times New Roman', serif" });
-const LAN_HOST = "192.168.43.175:8081";
+const PROD_URL = ["https://menuze-app-tu5z", "vercel", "app"].join(".");
 const WAITER_OPTS = ["Need Help", "Want Bill", "Need Napkins / Dishes"];
 
 function DishVideo({ uri, h = 120 }: { uri: string; h?: number }) {
@@ -70,7 +70,7 @@ export default function RestaurantMenuAndQrScreen() {
   const curProds = curCat ? prods.filter((p) => p.categoryId === curCat._id) : [];
   const title = (data as any)?.restaurant?.name || profile?.name || "MenuZe Restaurant";
   const logo = (data as any)?.restaurant?.logoUrl || profile?.logoUrl || null;
-  const menuUrl = Platform.OS === "web" && typeof window !== "undefined" && window.location.hostname !== "localhost" ? window.location.href : `http://${LAN_HOST}/menu/${id}`;
+  const menuUrl = Platform.OS === "web" && typeof window !== "undefined" && window.location.hostname !== "localhost" ? window.location.href : `${PROD_URL}/menu/${id}`;
 
   const resetOrderFields = () => { setCustName(""); setTableNo(""); setPhoneNo(""); setOrderType("dine-in"); };
   const closeOrderModal = () => { resetOrderFields(); setCheckoutOpen(false); };
@@ -129,7 +129,9 @@ export default function RestaurantMenuAndQrScreen() {
   };
 
   if (data === undefined) return e(SafeAreaView, { style: s.safe }, e(ActivityIndicator, { size: "large", color: "#F59E0B", style: { marginTop: 80 } }));
-  const activeOrdersCount = myOrders.filter((o) => o.status !== "completed").length + totalQty;  return e(SafeAreaView, { style: s.safe },
+  const activeOrdersCount = myOrders.filter((o) => o.status !== "completed").length + totalQty;
+
+  return e(SafeAreaView, { style: s.safe },
     e(ScrollView, { contentContainerStyle: s.scroll },
       e(View, { style: s.row },
         profile ? e(TouchableOpacity, { onPress: () => router.replace("/dashboard"), style: s.pill }, e(Text, { style: s.w }, "← Dashboard")) : e(View, null),
@@ -146,7 +148,7 @@ export default function RestaurantMenuAndQrScreen() {
       ) : null,
       e(View, { style: s.header }, logo ? e(Image, { source: { uri: logo }, style: s.logo }) : e(View, { style: s.logo }, e(Ionicons, { name: "restaurant", size: 24, color: "#F59E0B" })), e(View, { style: { flex: 1 } }, e(Text, { style: s.h1 }, title), e(Text, { style: s.m }, "Digital Menu • Tap any dish for details"))),
       e(ScrollView, { horizontal: true, showsHorizontalScrollIndicator: false, style: { marginBottom: 14 } }, cats.map((c) => e(TouchableOpacity, { key: c._id, onPress: () => setCatId(c._id), style: [s.pill, c._id === curCat?._id && s.pillW, { marginRight: 8 }] as any }, e(Text, { style: c._id === curCat?._id ? s.d : s.w }, c.name)))),
-      curProds.length === 0 ? e(View, { style: s.box }, e(Text, { style: s.m }, "No items in this category yet.")) : e(View, { style: s.grid }, curProds.map((p) => e(View, { key: p._id, style: s.card },
+            curProds.length === 0 ? e(View, { style: s.box }, e(Text, { style: s.m }, "No items in this category yet.")) : e(View, { style: s.grid }, curProds.map((p) => e(View, { key: p._id, style: s.card },
         e(TouchableOpacity, { activeOpacity: 0.85, onPress: () => setPreviewDish(p) },
           p.videoUrl ? e(DishVideo, { uri: p.videoUrl }) : p.imageUrl ? e(Image, { source: { uri: p.imageUrl }, style: s.img }) : e(View, { style: s.img }, e(Ionicons, { name: "fast-food-outline", size: 26, color: "#52525B" })),
           e(Text, { style: s.cTitle, numberOfLines: 1 }, p.name),
@@ -195,7 +197,7 @@ export default function RestaurantMenuAndQrScreen() {
     e(Modal, { visible: qrOpen, transparent: true, animationType: "fade" }, e(View, { style: s.ov }, e(View, { style: s.box },
       e(Text, { style: [s.h1, { textAlign: "center", fontSize: 22 }] as any }, title),
       e(Text, { style: [s.m, { textAlign: "center", marginBottom: 12 }] as any }, "Scan with camera to open menu & order"),
-            e(View, { style: s.qrBox }, e(QRCode, { value: menuUrl, size: 180 })),
+      e(View, { style: s.qrBox }, e(QRCode, { value: menuUrl, size: 180 })),
       e(Text, { style: [s.m, { textAlign: "center", marginVertical: 10 }] as any, numberOfLines: 1 }, menuUrl),
       e(View, { style: s.row }, e(TouchableOpacity, { onPress: () => setQrOpen(false), style: s.pill }, e(Text, { style: s.w }, "Close")), e(TouchableOpacity, { onPress: onShare, style: s.pillA }, e(Ionicons, { name: "share-social", size: 15, color: "#0D0D0F" }), e(Text, { style: s.d }, "Share Link")))
     )))
@@ -209,13 +211,3 @@ const s = StyleSheet.create({
   w: { color: "#FFF", fontSize: 13, fontWeight: "600" }, d: { color: "#0D0D0F", fontSize: 12, fontWeight: "700" }, a: { color: "#F59E0B", fontSize: 12, fontWeight: "700" }, gTxt: { color: "#22C55E", fontSize: 12, fontWeight: "700" }, m: { color: "#A1A1AA", fontSize: 11, marginTop: 4 },
   pill: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "#18181B", paddingHorizontal: 10, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: "#27272A" }, pillW: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "#FFF", paddingHorizontal: 10, paddingVertical: 8, borderRadius: 999 }, pillA: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "#F59E0B", paddingHorizontal: 10, paddingVertical: 8, borderRadius: 999 }, pillG: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "#22C55E", paddingHorizontal: 10, paddingVertical: 8, borderRadius: 999 },
   grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" }, card: { width: "48.2%", backgroundColor: "#18181B", borderRadius: 16, padding: 10, borderWidth: 1, borderColor: "#27272A", marginBottom: 12, justifyContent: "space-between" },
-  img: { width: "100%", height: 120, borderRadius: 10, backgroundColor: "#121215", alignItems: "center", justifyContent: "center" }, cTitle: { color: "#FFF", fontSize: 15, fontWeight: "700", marginTop: 8 }, pRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4, flexWrap: "wrap" },
-  tag: { backgroundColor: "rgba(245,158,11,0.14)", paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999 }, tagT: { color: "#F59E0B", fontSize: 10, fontWeight: "700" },
-  cancelSm: { backgroundColor: "rgba(239,68,68,0.18)", paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999 }, cancelTxt: { color: "#EF4444", fontSize: 10, fontWeight: "700" },
-  addBtn: { backgroundColor: "#FFF", height: 34, borderRadius: 999, alignItems: "center", justifyContent: "center", marginTop: 8 },
-  box: { backgroundColor: "#18181B", borderRadius: 20, padding: 18, borderWidth: 1, borderColor: "#27272A", width: "100%", maxWidth: 400, alignSelf: "center" }, qrBox: { backgroundColor: "#FFF", padding: 16, borderRadius: 18, alignSelf: "center" }, ov: { flex: 1, backgroundColor: "rgba(0,0,0,0.82)", justifyContent: "center", padding: 18 }, ordBtn: { backgroundColor: "#FFF", height: 48, borderRadius: 999, alignItems: "center", justifyContent: "center", marginTop: 10 },
-  segRow: { flexDirection: "row", backgroundColor: "#0D0D0F", borderRadius: 999, padding: 4, marginBottom: 12 }, segBtn: { flex: 1, paddingVertical: 8, borderRadius: 999, alignItems: "center" }, segOn: { backgroundColor: "#F59E0B" },
-  optRow: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#0D0D0F", padding: 12, borderRadius: 12, borderWidth: 1, borderColor: "#27272A", marginBottom: 8 }, optOn: { borderColor: "#F59E0B" },
-  cartRow: { flexDirection: "row", alignItems: "center", paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: "#27272A" }, qtyBtn: { width: 26, height: 26, borderRadius: 13, backgroundColor: "#27272A", alignItems: "center", justifyContent: "center" },
-  inp: { backgroundColor: "#0D0D0F", borderWidth: 1, borderColor: "#27272A", borderRadius: 10, padding: 11, color: "#FFF", fontSize: 13, marginBottom: 8 },
-});
